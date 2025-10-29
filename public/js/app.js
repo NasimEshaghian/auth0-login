@@ -1,44 +1,46 @@
-const N8N_LOGIN = 'https://nasimmmmmmm.app.n8n.cloud/webhook/login';
-
-document.getElementById('btn-login').onclick = () => {
-  window.location.href = N8N_LOGIN;
-};
-
-document.getElementById('btn-logout').onclick = () => {
-  localStorage.clear();
-  updateUI();
-};
-
-// وقتی برگشتیم از n8n
-if (location.search.includes('code=')) {
-  fetch(location.href)
-    .then(r => r.json())
-    .then(data => {
-      if (data.success) {
-        localStorage.setItem('user', JSON.stringify(data.user));
-        localStorage.setItem('token', data.access_token);
-        history.replaceState({}, '', '/');
-        updateUI();
-      }
-    })
-    .catch(() => alert('خطا در ورود'));
-} else {
-  updateUI();
-}
-
-function updateUI() {
-  const user = localStorage.getItem('user');
-  const isLoggedIn = !!user;
-
-  document.getElementById('btn-login').classList.toggle('hidden', isLoggedIn);
-  document.getElementById('btn-logout').classList.toggle('hidden', !isLoggedIn);
-  document.getElementById('gated-content').classList.toggle('hidden', !isLoggedIn);
-
-  if (isLoggedIn) {
-    const u = JSON.parse(user);
-    document.getElementById('name').textContent = u.name;
-    document.getElementById('email').textContent = u.email;
-    document.getElementById('avatar').src = u.picture;
-    document.getElementById('token').textContent = localStorage.getItem('token');
+auth0.createAuth0Client({
+  domain: "dev-oxpawugt6mzt0ama.us.auth0.com",
+  clientId: "vdhOucUHfnkwlzm4zsgGokJELcJX7H4M",
+  authorizationParams: {
+    redirect_uri: https://nasimmmmmmm.app.n8n.cloud/webhook/receive-token
   }
-}
+}).then(async (auth0Client) => {
+  // Assumes a button with id "login" in the DOM
+  const loginButton = document.getElementById("login");
+
+  loginButton.addEventListener("click", (e) => {
+    e.preventDefault();
+    auth0Client.loginWithRedirect();
+  });
+
+  if (location.search.includes("state=") && 
+      (location.search.includes("code=") || 
+      location.search.includes("error="))) {
+    await auth0Client.handleRedirectCallback();
+    window.history.replaceState({}, document.title, "/");
+  }
+
+  // Assumes a button with id "logout" in the DOM
+  const logoutButton = document.getElementById("logout");
+
+  logoutButton.addEventListener("click", (e) => {
+    e.preventDefault();
+    auth0Client.logout();
+  });
+
+  const isAuthenticated = await auth0Client.isAuthenticated();
+  const userProfile = await auth0Client.getUser();
+
+  // Assumes an element with id "profile" in the DOM
+  const profileElement = document.getElementById("profile");
+
+  if (isAuthenticated) {
+    profileElement.style.display = "block";
+    profileElement.innerHTML = `
+            <p>${userProfile.name}</p>
+            <img src="${userProfile.picture}" />
+          `;
+  } else {
+    profileElement.style.display = "none";
+  }
+});
